@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Attendance Shortage Report System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>Student Attendance Shortage Report System</h1></header>
+  <main>
+    <section class="card">
+      <h2>1. Add Student</h2>
+      <input id="usn" placeholder="USN (01FE24BCA276)">
+      <input id="sname" placeholder="Name">
+      <input id="email" type="email" placeholder="Email">
+      <input id="division" maxlength="1" placeholder="Division (E)">
+      <input id="sem" type="number" min="1" max="8" placeholder="Semester">
+      <button onclick="addStudent()">Add Student</button>
+    </section>
+
+    <section class="card">
+      <h2>2. Add Subject</h2>
+      <input id="scode" placeholder="Subject code (BCA301)">
+      <input id="subname" placeholder="Subject name">
+      <input id="subsem" type="number" min="1" max="8" placeholder="Semester">
+      <button onclick="addSubject()">Add Subject</button>
+    </section>
+
+    <section class="card">
+      <h2>3. Mark Attendance</h2>
+      <input id="a_usn" placeholder="USN">
+      <input id="a_sub" placeholder="Subject code">
+      <input id="a_date" type="date">
+      <select id="a_status"><option value="P">Present</option><option value="A">Absent</option></select>
+      <button onclick="markAttendance()">Mark</button>
+    </section>
+
+    <section class="card">
+      <h2>4. Shortage Report</h2>
+      <label>Minimum % <input id="threshold" type="number" value="75" min="1" max="99"></label>
+      <button onclick="loadReport()">Generate Report</button>
+      <div class="scroll">
+        <table id="report"><thead>
+          <tr><th>USN</th><th>Name</th><th>Subject</th><th>Present/Total</th><th>%</th><th>Message</th></tr>
+        </thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

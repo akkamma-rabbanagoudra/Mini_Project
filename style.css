@@ -1,0 +1,133 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6fb;
+  color: #1f2937;
+}
+header {
+  background: #1e3a8a;
+  color: #fff;
+  padding: 16px;
+  text-align: center;
+}
+h1 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+main {
+  max-width: 900px;
+  margin: 16px auto;
+  padding: 0 12px;
+}
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+h2 {
+  font-size: 1.05rem;
+  margin-top: 0;
+}
+input,
+select,
+button {
+  padding: 9px;
+  margin: 4px 4px 4px 0;
+  font-size: 0.95rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+button {
+  background: #1e3a8a;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+button:hover {
+  background: #1e40af;
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+th,
+td {
+  border: 1px solid #e2e8f0;
+  padding: 6px 8px;
+  text-align: left;
+}
+th {
+  background: #e0e7ff;
+}
+td.low {
+  color: #b91c1c;
+  font-weight: bold;
+}
+#status {
+  font-weight: bold;
+  min-height: 1.5em;
+}
+#status.ok {
+  color: #15803d;
+}
+#status.err {
+  color: #b91c1c;
+}
+
+/* Additional faculty and attendance sections */
+
+.card h3 {
+  margin-top: 18px;
+  font-size: 1rem;
+}
+
+.card input,
+.card select {
+  max-width: 100%;
+}
+
+.card button {
+  margin-top: 8px;
+}
+
+#allStudentsTable,
+#attendanceRecordsTable,
+#facultyTable,
+#allocationTable {
+  min-width: 650px;
+}
+
+#allStudentsTable td,
+#attendanceRecordsTable td {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 0 8px;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .card input,
+  .card select {
+    width: 100%;
+    margin: 5px 0;
+  }
+
+  .card button {
+    width: 100%;
+  }
+}
