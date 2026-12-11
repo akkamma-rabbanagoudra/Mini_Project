@@ -1,326 +1,153 @@
 
-
-const $ = (id) => document.getElementById(id);
-
-// ---------------- COMMON STATUS MESSAGE ----------------
-
-function show(msg, ok) {
-  const s = $("status");
-  s.textContent = msg;
-  s.className = ok ? "ok" : "err";
-}
-
-// ---------------- COMMON POST FUNCTION ----------------
-
-async function post(path, body) {
-  try {
-    const res = await fetch(API + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+async function requestAPI(path, options = {}) {
+    const response = await fetch(API + path, {
+        headers: { "Content-Type": "application/json" },
+        ...options
     });
 
-    const data = await res.json();
+    const data = await response.json();
 
-    if (!res.ok) {
-      show(
-        typeof data.detail === "string"
-          ? data.detail
-          : "Please check the entered details",
-        false
-      );
-      return false;
+    if (!response.ok) {
+        throw new Error(data.detail || "Something went wrong");
     }
 
-    show(data.message, true);
-    return true;
-  } catch (error) {
-    show("Cannot connect to backend. Check Engine 3.", false);
-    return false;
-  }
+    return data;
 }
 
-// ============================================================
-// 1. ADD STUDENT
-// ============================================================
+// ADMIN: Load students
+async function loadStudents() {
+    const table = document.getElementById("studentTable");
+    if (!table) return;
 
-async function addStudent() {
-  const usn = $("usn").value.trim().toUpperCase();
-  const name = $("sname").value.trim();
-  const email = $("email").value.trim();
-  const division = $("division").value.trim().toUpperCase();
-  const semester = Number($("sem").value);
-
-  if (!/^01FE\d{2}[A-Z]{3}\d{3}$/.test(usn)) {
-    return show("Invalid USN format", false);
-  }
-
-  if (!name || !email || !division || !semester) {
-    return show("Please enter all student details", false);
-  }
-
-  await post("/students", {
-    usn,
-    name,
-    email,
-    division,
-    semester,
-  });
-}
-
-// ============================================================
-// 2. ADD SUBJECT
-// ============================================================
-
-async function addSubject() {
-  const code = $("scode").value.trim().toUpperCase();
-  const name = $("subname").value.trim();
-  const semester = Number($("subsem").value);
-
-  if (!code || !name || !semester) {
-    return show("Please enter all subject details", false);
-  }
-
-  await post("/subjects", {
-    code,
-    name,
-    semester,
-  });
-}
-
-// ============================================================
-// 3. FACULTY - MARK ATTENDANCE
-// ============================================================
-
-// Load existing faculty into the selection boxes
-async function loadFacultyOptions() {
-  try {
-    const res = await fetch(API + "/faculty");
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error("Faculty loading failed");
+    try {
+        const students = await requestAPI("/students");
+        table.innerHTML = students.map(s => `
+            <tr>
+                <td>${s.usn}</td>
+                <td>${s.name}</td>
+                <td>${s.email}</td>
+                <td>${s.division}</td>
+                <td>${s.semester}</td>
+            </tr>
+        `).join("");
+    } catch (error) {
+        alert(error.message);
     }
-
-    ["markFaculty", "correctionFaculty"].forEach((id) => {
-      const select = $(id);
-
-      if (!select) return;
-
-      select.innerHTML = '<option value="">Select Faculty</option>';
-
-      data.forEach((f) => {
-        const option = document.createElement("option");
-
-        option.value = f.faculty_id;
-        option.textContent = `${f.faculty_name} (ID: ${f.faculty_id})`;
-
-        select.appendChild(option);
-      });
-    });
-  } catch (error) {
-    show("Unable to load faculty list", false);
-  }
 }
 
-// Faculty marks new attendance
-async function facultyMarkAttendance() {
-  const facultyId = Number($("markFaculty").value);
-  const usn = $("facultyUSN").value.trim().toUpperCase();
-  const subjectCode = $("facultySubject").value.trim().toUpperCase();
-  const classDate = $("facultyDate").value;
-  const status = $("facultyStatus").value;
+// ADMIN: Add student
+const studentForm = document.getElementById("studentForm");
 
-  if (!facultyId || !usn || !subjectCode || !classDate) {
-    return show("Complete all attendance fields", false);
-  }
+if (studentForm) {
+    studentForm.addEventListener("submit", async event => {
+        event.preventDefault();
 
-  await post("/attendance/faculty", {
-    faculty_id: facultyId,
-    usn: usn,
-    subject_code: subjectCode,
-    class_date: classDate,
-    status: status,
-  });
-}
+        const student = {
+            usn: document.getElementById("usn").value,
+            name: document.getElementById("name").value,
+            email: document.getElementById("email").value,
+            division: document.getElementById("division").value,
+            semester: Number(document.getElementById("semester").value)
+        };
 
-// ============================================================
-// 4. SHORTAGE REPORT
-// ============================================================
+        try {
+            const result = await requestAPI("/students", {
+                method: "POST",
+                body: JSON.stringify(student)
+            });
 
-async function loadReport() {
-  const threshold = Number($("threshold").value);
-
-  if (!(threshold > 0 && threshold < 100)) {
-    return show("Minimum % must be between 1 and 99", false);
-  }
-
-  try {
-    const res = await fetch(`${API}/report/shortage?threshold=${threshold}`);
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      return show(data.detail || "Unable to generate report", false);
-    }
-
-    const body = document.querySelector("#report tbody");
-    body.innerHTML = "";
-
-    data.students.forEach((r) => {
-      const row = body.insertRow();
-
-      [
-        r.usn,
-        r.name,
-        r.subject_name,
-        `${r.present}/${r.total}`,
-        `${r.percentage}%`,
-        r.message,
-      ].forEach((value, index) => {
-        const cell = row.insertCell();
-        cell.textContent = value ?? "";
-
-        if (index === 4) {
-          cell.className = "low";
+            document.getElementById("studentMessage").textContent = result.message;
+            studentForm.reset();
+            loadStudents();
+        } catch (error) {
+            document.getElementById("studentMessage").textContent = error.message;
         }
-      });
     });
 
-    show(
-      data.count
-        ? `${data.count} shortage record(s) found`
-        : "No shortage found",
-      true
-    );
-  } catch (error) {
-    show("Cannot connect to backend", false);
-  }
+    loadStudents();
 }
 
-// ============================================================
-// 5. ALL STUDENTS ATTENDANCE REPORT
-// ============================================================
+// ADMIN: Shortage report
+async function loadShortage() {
+    const table = document.getElementById("shortageTable");
+    if (!table) return;
 
-async function loadAllStudentsReport() {
-  try {
-    const res = await fetch(API + "/report/all");
-    const data = await res.json();
+    try {
+        const records = await requestAPI("/report/shortage");
 
-    if (!res.ok) {
-      return show(data.detail || "Unable to load attendance report", false);
+        table.innerHTML = records.map(r => `
+            <tr>
+                <td>${r.name}</td>
+                <td>${r.subject_name}</td>
+                <td>${r.attendance_percentage}%</td>
+                <td>${r.shortage_status}</td>
+            </tr>
+        `).join("");
+    } catch (error) {
+        alert(error.message);
     }
-
-    const body = document.querySelector("#allStudentsTable tbody");
-
-    body.innerHTML = "";
-
-    data.students.forEach((r) => {
-      const row = body.insertRow();
-
-      [
-        r.usn,
-        r.name,
-        r.division,
-        r.semester,
-        r.subject_code
-          ? `${r.subject_code} - ${r.subject_name}`
-          : "No subject assigned",
-        r.present,
-        r.total,
-        `${Number(r.percentage).toFixed(2)}%`,
-      ].forEach((value) => {
-        row.insertCell().textContent = value ?? "";
-      });
-    });
-
-    show(`${data.count} student-subject record(s) found`, true);
-  } catch (error) {
-    show("Cannot connect to backend", false);
-  }
 }
 
-// ============================================================
-// 6. CORRECT PREVIOUSLY MARKED ATTENDANCE
-// ============================================================
+// FACULTY: Mark attendance
+const attendanceForm = document.getElementById("attendanceForm");
 
-// View all attendance records
-async function loadAttendanceRecords() {
-  try {
-    const res = await fetch(API + "/attendance/records");
-    const data = await res.json();
+if (attendanceForm) {
+    document.getElementById("attendanceDate").value =
+        new Date().toISOString().slice(0, 10);
 
-    if (!res.ok) {
-      return show(data.detail || "Unable to load attendance records", false);
-    }
+    attendanceForm.addEventListener("submit", async event => {
+        event.preventDefault();
 
-    const body = document.querySelector("#attendanceRecordsTable tbody");
+        const entry = {
+            usn: document.getElementById("attendanceUsn").value,
+            subject_code: document.getElementById("attendanceSubject").value,
+            class_date: document.getElementById("attendanceDate").value,
+            status: document.getElementById("attendanceStatus").value
+        };
 
-    body.innerHTML = "";
+        try {
+            const result = await requestAPI("/attendance", {
+                method: "POST",
+                body: JSON.stringify(entry)
+            });
 
-    data.forEach((r) => {
-      const row = body.insertRow();
-
-      [
-        r.id,
-        r.usn,
-        r.name,
-        `${r.subject_code} - ${r.subject_name}`,
-        r.class_date,
-        r.status === "P" ? "Present" : "Absent",
-      ].forEach((value) => {
-        row.insertCell().textContent = value ?? "";
-      });
+            document.getElementById("attendanceMessage").textContent = result.message;
+            attendanceForm.reset();
+        } catch (error) {
+            document.getElementById("attendanceMessage").textContent = error.message;
+        }
     });
-
-    show(`${data.length} attendance record(s) found`, true);
-  } catch (error) {
-    show("Cannot connect to backend", false);
-  }
 }
 
-// Update previously marked attendance
-async function correctAttendance() {
-  const attendanceId = Number($("correctionId").value);
-  const facultyId = Number($("correctionFaculty").value);
-  const status = $("correctionStatus").value;
+// STUDENT: View personal report
+const reportForm = document.getElementById("reportForm");
 
-  if (!attendanceId || !facultyId) {
-    return show("Enter attendance ID and select faculty", false);
-  }
+if (reportForm) {
+    reportForm.addEventListener("submit", async event => {
+        event.preventDefault();
 
-  try {
-    const res = await fetch(`${API}/attendance/${attendanceId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        faculty_id: facultyId,
-        status: status,
-      }),
+        const usn = document.getElementById("reportUsn").value.trim();
+        const table = document.getElementById("reportTable");
+        const message = document.getElementById("reportMessage");
+
+        try {
+            const records = await requestAPI(
+                "/report/student/" + encodeURIComponent(usn)
+            );
+
+            table.innerHTML = records.map(r => `
+                <tr>
+                    <td>${r.subject_name}</td>
+                    <td>${r.total_classes}</td>
+                    <td>${r.attended_classes}</td>
+                    <td>${r.attendance_percentage}%</td>
+                </tr>
+            `).join("");
+
+            message.textContent = "Attendance report loaded.";
+        } catch (error) {
+            table.innerHTML = "";
+            message.textContent = error.message;
+        }
     });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      return show(data.detail || "Unable to correct attendance", false);
-    }
-
-    show(data.message, true);
-
-    await loadAttendanceRecords();
-    await loadAllStudentsReport();
-    await loadReport();
-  } catch (error) {
-    show("Cannot connect to backend", false);
-  }
 }
-
-// ============================================================
-// LOAD FACULTY WHEN WEBSITE OPENS
-// ============================================================
-
-document.addEventListener("DOMContentLoaded", () => {
-  loadFacultyOptions();
-});
