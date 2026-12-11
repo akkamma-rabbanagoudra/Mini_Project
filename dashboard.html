@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Attendance MIS Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <h2>🎓 Attendance MIS</h2>
+        <p class="menu-title">MAIN MENU</p>
+
+        <a href="dashboard.html">▦ Dashboard</a>
+        <a href="pages/add-student.html">👤 Add Student</a>
+        <a href="pages/add-subject.html">📚 Add Subject</a>
+        <a href="pages/mark-attendance.html">✓ Mark Attendance</a>
+        <a href="pages/add-faculty.html">👨‍🏫 Add Faculty</a>
+        <a href="pages/faculty-subject.html">📖 Faculty-Subject</a>
+        <a href="pages/attendance-report.html">📊 Attendance Report</a>
+        <a href="pages/student-report.html">📄 Student Report</a>
+        <a href="pages/audit-log.html">📋 Audit Log</a>
+
+        <a class="logout" href="login.html">↪ Logout</a>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h2>Admin Dashboard</h2>
+                <p>Welcome to Student Attendance Management System</p>
+            </div>
+            <span>Administrator</span>
+        </header>
+
+        <section class="stats">
+
+            <div class="stat-card">
+                <p>Total Students</p>
+                <h1 id="studentCount">--</h1>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Subjects</p>
+                <h1 id="subjectCount">--</h1>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Faculty</p>
+                <h1 id="facultyCount">--</h1>
+            </div>
+
+        </section>
+
+        <section class="content-card">
+            <h3>Welcome to Admin Panel</h3>
+            <p>Select a feature from the left menu to manage your college attendance system.</p>
+        </section>
+
+    </main>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/dashboard.js"></script>
+
+</body>
+</html>
