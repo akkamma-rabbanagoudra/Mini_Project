@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mark Attendance - Attendance MIS</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+
+<style>
+.content {
+    padding: 30px;
+}
+
+.form-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    max-width: 650px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 12px #00000012;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: 0;
+    padding: 12px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+#message, #editMessage {
+    margin-top: 15px;
+}
+
+.section-title {
+    margin-top: 35px;
+}
+</style>
+</head>
+
+<body>
+
+<main class="content">
+
+<!-- MARK ATTENDANCE -->
+
+<h2>Mark Attendance</h2>
+<p>Record daily student attendance for a subject.</p>
+
+<div class="form-card">
+
+<form id="attendanceForm">
+
+    <div class="form-group">
+        <label for="usn">Select Student</label>
+        <select id="usn" required>
+            <option value="">Loading students...</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="subject_code">Select Subject</label>
+        <select id="subject_code" required>
+            <option value="">Loading subjects...</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="class_date">Class Date</label>
+        <input type="date" id="class_date" required>
+    </div>
+
+    <div class="form-group">
+        <label for="status">Attendance Status</label>
+        <select id="status" required>
+            <option value="">Select Status</option>
+            <option value="P">Present</option>
+            <option value="A">Absent</option>
+        </select>
+    </div>
+
+    <button type="submit">Mark Attendance</button>
+    <p id="message"></p>
+
+</form>
+</div>
+
+
+<!-- EDIT ATTENDANCE -->
+
+<h2 class="section-title">Edit Attendance</h2>
+<p>Select an existing record to correct its attendance status.</p>
+
+<div class="form-card">
+
+<form id="editAttendanceForm">
+
+    <div class="form-group">
+        <label for="attendanceRecord">Select Attendance Record</label>
+        <select id="attendanceRecord" required>
+            <option value="">Loading attendance records...</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="editStudent">Student</label>
+        <input type="text" id="editStudent" readonly>
+    </div>
+
+    <div class="form-group">
+        <label for="editSubject">Subject</label>
+        <input type="text" id="editSubject" readonly>
+    </div>
+
+    <div class="form-group">
+        <label for="editDate">Class Date</label>
+        <input type="date" id="editDate" readonly>
+    </div>
+
+    <div class="form-group">
+        <label for="editStatus">Attendance Status</label>
+        <select id="editStatus" required>
+            <option value="">Select Status</option>
+            <option value="P">Present</option>
+            <option value="A">Absent</option>
+        </select>
+    </div>
+
+    <button type="submit">Update Attendance</button>
+    <p id="editMessage"></p>
+
+</form>
+</div>
+
+</main>
+
+<script src="../js/config.js"></script>
+
+<script>
+
+// =================================
+// MARK ATTENDANCE
+// =================================
+
+const studentSelect = document.getElementById("usn");
+const subjectSelect = document.getElementById("subject_code");
+const message = document.getElementById("message");
+
+async function loadOptions() {
+
+    try {
+
+        const [sr, subr] = await Promise.all([
+            fetch(API + "/students"),
+            fetch(API + "/subjects")
+        ]);
+
+        if (!sr.ok || !subr.ok) {
+            throw new Error("Could not load students or subjects.");
+        }
+
+        const students = await sr.json();
+        const subjects = await subr.json();
+
+        studentSelect.innerHTML =
+            '<option value="">Select Student</option>';
+
+        students.forEach(s => {
+            const option = document.createElement("option");
+            option.value = s.usn;
+            option.textContent = s.usn + " - " + s.name;
+            studentSelect.appendChild(option);
+        });
+
+        subjectSelect.innerHTML =
+            '<option value="">Select Subject</option>';
+
+        subjects.forEach(s => {
+            const option = document.createElement("option");
+            option.value = s.code;
+            option.textContent = s.code + " - " + s.name;
+            subjectSelect.appendChild(option);
+        });
+
+    } catch (error) {
+        message.style.color = "red";
+        message.textContent = error.message;
+    }
+}
+
+loadOptions();
+
+document.getElementById("attendanceForm")
+.addEventListener("submit", async e => {
+
+    e.preventDefault();
+
+    const entry = {
+        usn: studentSelect.value,
+        subject_code: subjectSelect.value,
+        class_date: document.getElementById("class_date").value,
+        status: document.getElementById("status").value
+    };
+
+    try {
+
+        const response = await fetch(API + "/attendance", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(entry)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Unable to mark attendance.");
+        }
+
+        message.style.color = "green";
+        message.textContent = "Attendance marked successfully!";
+
+        document.getElementById("attendanceForm").reset();
+
+        await loadAttendanceRecords();
+
+    } catch (error) {
+        message.style.color = "red";
+        message.textContent = error.message;
+    }
+});
+
+
+// =================================
+// EDIT ATTENDANCE
+// =================================
+
+const recordSelect = document.getElementById("attendanceRecord");
+const editMessage = document.getElementById("editMessage");
+
+let attendanceRecords = [];
+
+async function loadAttendanceRecords() {
+
+    try {
+
+        // Correct backend endpoint
+        const response = await fetch(API + "/attendance");
+
+        if (!response.ok) {
+            throw new Error("Unable to load attendance records.");
+        }
+
+        attendanceRecords = await response.json();
+
+        recordSelect.innerHTML =
+            '<option value="">Select Attendance Record</option>';
+
+        attendanceRecords.forEach(record => {
+
+            const option = document.createElement("option");
+
+            // Correct ID field from backend
+            option.value = record.attendance_id;
+
+            option.textContent =
+                record.attendance_id + " - " +
+                record.usn + " - " +
+                record.student_name + " - " +
+                record.subject_name + " - " +
+                String(record.class_date).substring(0, 10) + " - " +
+                (record.status === "P" ? "Present" : "Absent");
+
+            recordSelect.appendChild(option);
+        });
+
+        if (attendanceRecords.length === 0) {
+            recordSelect.innerHTML =
+                '<option value="">No attendance records found</option>';
+        }
+
+        editMessage.textContent = "";
+
+    } catch (error) {
+
+        recordSelect.innerHTML =
+            '<option value="">Could not load records</option>';
+
+        editMessage.style.color = "red";
+        editMessage.textContent = error.message;
+    }
+}
+
+
+// =================================
+// SHOW SELECTED RECORD DETAILS
+// =================================
+
+recordSelect.addEventListener("change", () => {
+
+    const selectedId = recordSelect.value;
+
+    const record = attendanceRecords.find(
+        r => String(r.attendance_id) === selectedId
+    );
+
+    if (!record) {
+
+        document.getElementById("editStudent").value = "";
+        document.getElementById("editSubject").value = "";
+        document.getElementById("editDate").value = "";
+        document.getElementById("editStatus").value = "";
+
+        return;
+    }
+
+    document.getElementById("editStudent").value =
+        record.usn + " - " + record.student_name;
+
+    document.getElementById("editSubject").value =
+        record.subject_code + " - " + record.subject_name;
+
+    document.getElementById("editDate").value =
+        String(record.class_date).substring(0, 10);
+
+    document.getElementById("editStatus").value =
+        record.status;
+
+    editMessage.textContent = "";
+});
+
+
+// =================================
+// UPDATE ATTENDANCE
+// =================================
+
+document.getElementById("editAttendanceForm")
+.addEventListener("submit", async e => {
+
+    e.preventDefault();
+
+    const attendanceId = recordSelect.value;
+
+    if (!attendanceId) {
+        editMessage.style.color = "red";
+        editMessage.textContent = "Please select an attendance record.";
+        return;
+    }
+
+    const newStatus = document.getElementById("editStatus").value;
+
+    try {
+
+        const response = await fetch(
+            API + "/attendance/" + attendanceId,
+            {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    status: newStatus
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Unable to update attendance.");
+        }
+
+        editMessage.style.color = "green";
+        editMessage.textContent = "Attendance updated successfully!";
+
+        await loadAttendanceRecords();
+
+        // Keep the updated record selected
+        recordSelect.value = attendanceId;
+        recordSelect.dispatchEvent(new Event("change"));
+
+        editMessage.style.color = "green";
+        editMessage.textContent = "Attendance updated successfully!";
+
+    } catch (error) {
+
+        editMessage.style.color = "red";
+        editMessage.textContent = error.message;
+    }
+});
+
+
+// =================================
+// LOAD RECORDS WHEN PAGE OPENS
+// =================================
+
+loadAttendanceRecords();
+
+</script>
+
+</body>
+</html>

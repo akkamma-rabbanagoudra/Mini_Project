@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Faculty - Attendance MIS</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+.content{padding:30px}
+.form-card{background:white;padding:25px;border-radius:12px;max-width:650px;box-shadow:0 2px 12px #00000012}
+.form-group{margin-bottom:18px}
+label{display:block;margin-bottom:7px;font-weight:600}
+input{width:100%;padding:11px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+button{background:#2563eb;color:white;border:0;padding:12px 22px;border-radius:6px;cursor:pointer}
+#message{margin-top:15px}
+</style>
+</head>
+<body>
+<main class="content">
+<h2>Add New Faculty</h2>
+<p>Register faculty details in the college attendance system.</p>
+<div class="form-card">
+<form id="facultyForm">
+<div class="form-group">
+<label for="faculty_name">Faculty Name</label>
+<input id="faculty_name" maxlength="100" required placeholder="Enter faculty name">
+</div>
+<div class="form-group">
+<label for="email">Email</label>
+<input id="email" type="email" maxlength="100" required placeholder="Enter faculty email">
+</div>
+<div class="form-group">
+<label for="department">Department</label>
+<input id="department" maxlength="50" value="BCA" required placeholder="Enter department">
+</div>
+<button type="submit">Add Faculty</button>
+<p id="message"></p>
+</form>
+</div>
+</main>
+<script src="../js/config.js"></script>
+<script>
+document.getElementById("facultyForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const faculty={
+  faculty_name:document.getElementById("faculty_name").value.trim(),
+  email:document.getElementById("email").value.trim(),
+  department:document.getElementById("department").value.trim()
+ };
+ const msg=document.getElementById("message");
+ try{
+  const r=await fetch(API+"/faculty",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(faculty)
+  });
+  const result=await r.json();
+  if(!r.ok) throw new Error(result.detail||"Unable to add faculty");
+  msg.style.color="green";
+  msg.textContent="Faculty added successfully!";
+  document.getElementById("facultyForm").reset();
+  document.getElementById("department").value="BCA";
+ }catch(err){
+  msg.style.color="red";
+  msg.textContent=err.message;
+ }
+});
+</script>
+</body>
+</html>

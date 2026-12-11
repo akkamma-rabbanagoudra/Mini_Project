@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Subject - Attendance MIS</title>
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <style>
+        .content { padding: 30px; }
+        .form-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 650px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .form-group { margin-bottom: 18px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+        }
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: 0;
+            padding: 12px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #message { margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <main class="content">
+        <h2>Add New Subject</h2>
+        <p>Add a subject to the college attendance system.</p>
+
+        <div class="form-card">
+            <form id="subjectForm">
+
+                <div class="form-group">
+                    <label for="code">Subject Code</label>
+                    <input id="code" maxlength="10" required
+                           placeholder="Example: BCA501">
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Subject Name</label>
+                    <input id="name" maxlength="100" required
+                           placeholder="Enter subject name">
+                </div>
+
+                <div class="form-group">
+                    <label for="semester">Semester</label>
+                    <select id="semester" required>
+                        <option value="">Select Semester</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                    </select>
+                </div>
+
+                <button type="submit">Add Subject</button>
+                <p id="message"></p>
+            </form>
+        </div>
+    </main>
+
+    <script src="../js/config.js"></script>
+    <script>
+        document.getElementById("subjectForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const subject = {
+                code: document.getElementById("code").value.trim().toUpperCase(),
+                name: document.getElementById("name").value.trim(),
+                semester: Number(document.getElementById("semester").value)
+            };
+
+            const message = document.getElementById("message");
+
+            try {
+                const response = await fetch(API + "/subjects", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(subject)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.detail || "Unable to add subject");
+                }
+
+                message.style.color = "green";
+                message.textContent = "Subject added successfully!";
+                document.getElementById("subjectForm").reset();
+
+            } catch (error) {
+                message.style.color = "red";
+                message.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>

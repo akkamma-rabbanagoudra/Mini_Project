@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Report - Attendance MIS</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+.content{padding:30px}
+.form-card,.report-card{background:white;padding:22px;border-radius:12px;max-width:850px;box-shadow:0 2px 12px #00000012;margin-bottom:20px}
+.form-group{margin-bottom:15px}
+label{display:block;margin-bottom:7px;font-weight:600}
+input{width:100%;padding:11px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+button{background:#2563eb;color:white;border:0;padding:12px 22px;border-radius:6px;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #ddd}
+th{background:#f1f5f9}
+#message{margin-top:12px}
+</style>
+</head>
+<body>
+<main class="content">
+<h2>Student Attendance Report</h2>
+<p>Search and view an individual student's subject-wise attendance.</p>
+<div class="form-card">
+<form id="searchForm">
+<div class="form-group">
+<label for="usn">Student USN</label>
+<input id="usn" maxlength="12" required placeholder="Enter student USN">
+</div>
+<button type="submit">Search Student</button>
+</form>
+<p id="message"></p>
+</div>
+<div class="report-card">
+<h3>Attendance Details</h3>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Subject Code</th><th>Subject Name</th>
+<th>Attended</th><th>Total Classes</th><th>Percentage</th><th>Status</th>
+</tr>
+</thead>
+<tbody id="reportBody">
+<tr><td colspan="6">Search a student to view the report.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+<script src="../js/config.js"></script>
+<script>
+document.getElementById("searchForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const usn=document.getElementById("usn").value.trim().toUpperCase();
+ const body=document.getElementById("reportBody");
+ const msg=document.getElementById("message");
+ body.innerHTML="";
+ msg.textContent="Searching...";
+ try{
+  const r=await fetch(API+"/report/student/"+encodeURIComponent(usn));
+  const rows=await r.json();
+  if(!r.ok) throw new Error(rows.detail||"Student report not found");
+  rows.forEach(item=>{
+   const tr=document.createElement("tr");
+   [
+    item.subject_code,item.subject_name,item.attended_classes,
+    item.total_classes,Number(item.attendance_percentage).toFixed(2)+"%",
+    item.shortage_status
+   ].forEach(value=>{
+    const td=document.createElement("td");
+    td.textContent=value ?? "";
+    tr.appendChild(td);
+   });
+   body.appendChild(tr);
+  });
+  msg.style.color="green";
+  msg.textContent="Student report loaded successfully.";
+ }catch(err){
+  msg.style.color="red";
+  msg.textContent=err.message;
+  body.innerHTML='<tr><td colspan="6">No report available.</td></tr>';
+ }
+});
+</script>
+</body>
+</html>

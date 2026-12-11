@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Subject Allocation - Attendance MIS</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+
+<style>
+.content{padding:30px}
+.form-card,.table-card{
+ background:white;
+ padding:25px;
+ border-radius:12px;
+ max-width:850px;
+ box-shadow:0 2px 12px #00000012;
+ margin-bottom:25px;
+}
+.form-group{margin-bottom:18px}
+label{display:block;margin-bottom:7px;font-weight:600}
+select{
+ width:100%;
+ padding:11px;
+ border:1px solid #ccc;
+ border-radius:6px;
+ box-sizing:border-box;
+}
+button{
+ background:#2563eb;
+ color:white;
+ border:0;
+ padding:12px 22px;
+ border-radius:6px;
+ cursor:pointer;
+}
+table{width:100%;border-collapse:collapse}
+th,td{
+ padding:12px;
+ text-align:left;
+ border-bottom:1px solid #ddd;
+}
+th{background:#f1f5f9}
+#message{margin-top:15px}
+</style>
+</head>
+
+<body>
+<main class="content">
+
+<h2>Faculty-Subject Allocation</h2>
+<p>Assign subjects to faculty members.</p>
+
+<div class="form-card">
+<form id="allocationForm">
+
+<div class="form-group">
+<label for="faculty_id">Select Faculty</label>
+<select id="faculty_id" required>
+<option value="">Loading Faculty...</option>
+</select>
+</div>
+
+<div class="form-group">
+<label for="subject_code">Select Subject</label>
+<select id="subject_code" required>
+<option value="">Loading Subjects...</option>
+</select>
+</div>
+
+<button type="submit">Assign Subject</button>
+<p id="message"></p>
+
+</form>
+</div>
+
+<div class="table-card">
+<h3>Faculty Subject Details</h3>
+
+<button type="button" onclick="loadAllocations()">
+Refresh Allocation List
+</button>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Allocation ID</th>
+<th>Faculty Name</th>
+<th>Subject Code</th>
+<th>Subject Name</th>
+</tr>
+</thead>
+<tbody id="allocationBody">
+<tr><td colspan="4">Loading allocations...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script src="../js/config.js"></script>
+
+<script>
+const facultySelect = document.getElementById("faculty_id");
+const subjectSelect = document.getElementById("subject_code");
+const message = document.getElementById("message");
+
+async function loadOptions(){
+ try{
+  const [fr,sr] = await Promise.all([
+   fetch(API + "/faculty"),
+   fetch(API + "/subjects")
+  ]);
+
+  if(!fr.ok || !sr.ok){
+   throw new Error("Unable to load faculty or subjects.");
+  }
+
+  const faculty = await fr.json();
+  const subjects = await sr.json();
+
+  facultySelect.innerHTML =
+   '<option value="">Select Faculty</option>';
+
+  faculty.forEach(f=>{
+   const option = document.createElement("option");
+   option.value = f.faculty_id;
+   option.textContent = f.faculty_name;
+   facultySelect.appendChild(option);
+  });
+
+  subjectSelect.innerHTML =
+   '<option value="">Select Subject</option>';
+
+  subjects.forEach(s=>{
+   const option = document.createElement("option");
+   option.value = s.code;
+   option.textContent = s.code + " - " + s.name;
+   subjectSelect.appendChild(option);
+  });
+
+ }catch(error){
+  message.style.color="red";
+  message.textContent=error.message;
+ }
+}
+
+async function loadAllocations(){
+ const body = document.getElementById("allocationBody");
+ body.innerHTML = "";
+
+ try{
+  const response = await fetch(API + "/faculty-subjects");
+  const rows = await response.json();
+
+  if(!response.ok){
+   throw new Error(rows.detail || "Unable to load allocations");
+  }
+
+  if(rows.length === 0){
+   body.innerHTML =
+    '<tr><td colspan="4">No allocations found.</td></tr>';
+   return;
+  }
+
+  rows.forEach(item=>{
+   const tr = document.createElement("tr");
+
+   [
+    item.allocation_id,
+    item.faculty_name,
+    item.subject_code,
+    item.subject_name
+   ].forEach(value=>{
+    const td = document.createElement("td");
+    td.textContent = value ?? "";
+    tr.appendChild(td);
+   });
+
+   body.appendChild(tr);
+  });
+
+ }catch(error){
+  body.innerHTML =
+   '<tr><td colspan="4">Unable to load allocation list.</td></tr>';
+ }
+}
+
+document.getElementById("allocationForm")
+.addEventListener("submit",async function(event){
+ event.preventDefault();
+
+ const data = {
+  faculty_id: Number(facultySelect.value),
+  subject_code: subjectSelect.value
+ };
+
+ try{
+  const response = await fetch(API + "/faculty-subjects",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(data)
+  });
+
+  const result = await response.json();
+
+  if(!response.ok){
+   throw new Error(result.detail || "Unable to assign subject");
+  }
+
+  message.style.color="green";
+  message.textContent="Subject assigned to faculty successfully!";
+
+  document.getElementById("allocationForm").reset();
+  loadAllocations();
+
+ }catch(error){
+  message.style.color="red";
+  message.textContent=error.message;
+ }
+});
+
+loadOptions();
+loadAllocations();
+</script>
+</body>
+</html>

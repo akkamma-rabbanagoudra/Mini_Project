@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - Attendance MIS</title>
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <style>
+        .content { padding: 30px; }
+        .form-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 650px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 7px; font-weight: 600; }
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: 0;
+            padding: 12px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #message { margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <main class="content">
+        <h2>Add New Student</h2>
+        <p>Register a student in the college attendance system.</p>
+
+        <div class="form-card">
+            <form id="studentForm">
+                <div class="form-group">
+                    <label for="usn">USN</label>
+                    <input id="usn" required maxlength="12"
+                           placeholder="Example: 01FE24BCA276">
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Student Name</label>
+                    <input id="name" required maxlength="100"
+                           placeholder="Enter student name">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" required maxlength="120"
+                           placeholder="Enter email address">
+                </div>
+
+                
+<div class="form-group">
+    <label for="division">Division</label>
+    <select id="division" required>
+        <option value="">Select Division</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+    </select>
+</div>
+
+
+                <div class="form-group">
+                    <label for="semester">Semester</label>
+                    <select id="semester" required>
+                        <option value="">Select Semester</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                    </select>
+                </div>
+
+                <button type="submit">Add Student</button>
+                <p id="message"></p>
+            </form>
+        </div>
+    </main>
+
+    <script src="../js/config.js"></script>
+    <script>
+        document.getElementById("studentForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const student = {
+                usn: document.getElementById("usn").value.trim().toUpperCase(),
+                name: document.getElementById("name").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                division: document.getElementById("division").value,
+                semester: Number(document.getElementById("semester").value)
+            };
+
+            const message = document.getElementById("message");
+
+            try {
+                const response = await fetch(API + "/students", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(student)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.detail || "Unable to add student");
+                }
+
+                message.style.color = "green";
+                message.textContent = "Student added successfully!";
+                document.getElementById("studentForm").reset();
+
+            } catch (error) {
+                message.style.color = "red";
+                message.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>

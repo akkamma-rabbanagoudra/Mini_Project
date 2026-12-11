@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Report - Attendance MIS</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+.content{padding:30px}
+.report-card{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 12px #00000012;overflow-x:auto}
+button{background:#2563eb;color:white;border:0;padding:11px 20px;border-radius:6px;cursor:pointer;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #ddd}
+th{background:#f1f5f9}
+#message{margin-top:12px}
+</style>
+</head>
+<body>
+<main class="content">
+<h2>Attendance Shortage Report</h2>
+<p>View student attendance percentage and shortage status.</p>
+<div class="report-card">
+<button onclick="loadReport()">View Report</button>
+<p id="message"></p>
+<table>
+<thead>
+<tr>
+<th>USN</th><th>Student Name</th><th>Subject</th>
+<th>Attended</th><th>Total Classes</th><th>Percentage</th><th>Status</th>
+</tr>
+</thead>
+<tbody id="reportBody">
+<tr><td colspan="7">Click View Report to load records.</td></tr>
+</tbody>
+</table>
+</div>
+</main>
+<script src="../js/config.js"></script>
+<script>
+async function loadReport(){
+ const body=document.getElementById("reportBody");
+ const msg=document.getElementById("message");
+ body.innerHTML="";
+ msg.textContent="Loading report...";
+ try{
+  const r=await fetch(API+"/report/shortage");
+  const rows=await r.json();
+  if(!r.ok) throw new Error(rows.detail||"Unable to load report");
+  if(rows.length===0){
+   body.innerHTML='<tr><td colspan="7">No attendance records found.</td></tr>';
+  }else{
+   rows.forEach(item=>{
+    const tr=document.createElement("tr");
+    [
+     item.usn,item.student_name,item.subject_code+" - "+item.subject_name,
+     item.attended_classes,item.total_classes,
+     Number(item.attendance_percentage).toFixed(2)+"%",
+     item.shortage_status
+    ].forEach(value=>{
+     const td=document.createElement("td");
+     td.textContent=value ?? "";
+     tr.appendChild(td);
+    });
+    body.appendChild(tr);
+   });
+  }
+  msg.textContent="Report loaded successfully.";
+  msg.style.color="green";
+ }catch(err){
+  msg.textContent=err.message;
+  msg.style.color="red";
+ }
+}
+</script>
+</body>
+</html>
